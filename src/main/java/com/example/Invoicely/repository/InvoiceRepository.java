@@ -19,4 +19,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice,Long> {
 
     // For looking up a specific invoice by its human-readable number
     Optional<Invoice> findByInvoiceNumber(String invoiceNumber);
+
+    boolean existsByInvoiceNumber(String invoiceNumber);
 }

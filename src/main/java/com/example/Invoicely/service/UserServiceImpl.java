@@ -2,6 +2,7 @@ package com.example.Invoicely.service;
 
 import com.example.Invoicely.DTO.UserRequestDTO;
 import com.example.Invoicely.DTO.UserResponseDTO;
+import com.example.Invoicely.exception.ConflictException;
 import com.example.Invoicely.exception.ResourceNotFoundException;
 import com.example.Invoicely.mapper.UserMapper;
 import com.example.Invoicely.model.User;
@@ -19,7 +20,9 @@ public class UserServiceImpl implements UserService{
 
     @Override
     public UserResponseDTO createUser(UserRequestDTO userRequestDTO) {
-
+        if (userRepository.existsByEmail(userRequestDTO.getEmail())) {
+            throw new ConflictException("Email already registered");
+        }
         User user = userMapper.toEntity(userRequestDTO);
 
         User savedUser = userRepository.save(user);
@@ -44,6 +47,12 @@ public class UserServiceImpl implements UserService{
     public UserResponseDTO updateUser(Long id,UserRequestDTO userRequestDTO){
         User user=userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
+
+        if (!user.getEmail().equals(userRequestDTO.getEmail())
+                && userRepository.existsByEmail(userRequestDTO.getEmail())) {
+            throw new ConflictException("Email already registered");
+        }
+
         user.setName(userRequestDTO.getName());
         user.setEmail(userRequestDTO.getEmail());
         user.setPassword(userRequestDTO.getPassword());

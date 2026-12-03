@@ -36,7 +36,7 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UserResponseDTO> updateUser(
             @PathVariable Long id,
-            @RequestBody UserRequestDTO userRequestDTO){
+           @Valid @RequestBody UserRequestDTO userRequestDTO){
         UserResponseDTO updatedUser=userService.updateUser(id,userRequestDTO);
         return ResponseEntity.ok(updatedUser);
     }

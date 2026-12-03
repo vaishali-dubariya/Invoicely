@@ -3,6 +3,8 @@ package com.example.Invoicely.service;
 import com.example.Invoicely.DTO.InvoiceItemRequestDTO;
 import com.example.Invoicely.DTO.InvoiceRequestDTO;
 import com.example.Invoicely.DTO.InvoiceResponseDTO;
+import com.example.Invoicely.exception.BadRequestException;
+import com.example.Invoicely.exception.ConflictException;
 import com.example.Invoicely.exception.ResourceNotFoundException;
 import com.example.Invoicely.mapper.InvoiceMapper;
 import com.example.Invoicely.model.Client;
@@ -33,6 +35,10 @@ public class InvoiceServiceImpl implements InvoiceService{
     @Transactional
     @Override
     public InvoiceResponseDTO createInvoice(InvoiceRequestDTO dto){
+        validateDates(dto);
+        if (invoiceRepository.existsByInvoiceNumber(dto.getInvoiceNumber())) {
+            throw new ConflictException("Invoice number already exists");
+        }
         //1.Find user
         User user=userRepository.findById(dto.getUserId())
                 .orElseThrow(()->new ResourceNotFoundException("User", dto.getUserId()));
@@ -235,5 +241,10 @@ public class InvoiceServiceImpl implements InvoiceService{
         Invoice invoice = invoiceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
         invoiceRepository.delete(invoice);
+    }
+    private void validateDates(InvoiceRequestDTO dto) {
+        if (dto.getDueDate().isBefore(dto.getIssueDate())) {
+            throw new BadRequestException("Due date cannot be before issue date");
+        }
     }
 }

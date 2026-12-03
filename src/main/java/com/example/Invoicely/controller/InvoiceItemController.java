@@ -3,6 +3,7 @@ package com.example.Invoicely.controller;
 import com.example.Invoicely.DTO.InvoiceItemRequestDTO;
 import com.example.Invoicely.model.InvoiceItem;
 import com.example.Invoicely.service.InvoiceItemService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class InvoiceItemController {
     @PostMapping("/invoice/{invoiceId}")
     public ResponseEntity<InvoiceItem> addItem(
             @PathVariable Long invoiceId,
-            @RequestBody InvoiceItemRequestDTO dto) {
+           @Valid @RequestBody InvoiceItemRequestDTO dto) {
 
         return new ResponseEntity<>(
                 invoiceItemService.addItem(invoiceId, dto),
@@ -49,7 +50,7 @@ public class InvoiceItemController {
     @PutMapping("/{id}")
     public ResponseEntity<InvoiceItem> updateItem(
             @PathVariable Long id,
-            @RequestBody InvoiceItemRequestDTO dto) {
+           @Valid @RequestBody InvoiceItemRequestDTO dto) {
 
         return ResponseEntity.ok(
                 invoiceItemService.updateItem(id, dto)
