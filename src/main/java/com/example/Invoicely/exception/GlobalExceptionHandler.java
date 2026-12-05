@@ -62,6 +62,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Validation failed", request, errors);
     }
 
+    //401-Wrong email or password
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiError> handleUnauthorized(UnauthorizedException ex,
+                                                       HttpServletRequest request){
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request,null);
+    }
+
     // helper used by every handler above
     private ResponseEntity<ApiError> build(HttpStatus status, String message,
                                            HttpServletRequest request,
