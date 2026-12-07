@@ -36,10 +36,7 @@ public class InvoiceController {
     public ResponseEntity<InvoiceResponseDTO> getInvoiceById(@PathVariable Long id){
         return ResponseEntity.ok(invoiceService.getInvoiceById(id));
     }
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<InvoiceResponseDTO>> getInvoicesByUser(@PathVariable Long userId) {
-        return ResponseEntity.ok(invoiceService.getInvoicesByUser(userId));
-    }
+
     @PutMapping("/{id}")
     public ResponseEntity<InvoiceResponseDTO> updateInvoice(
             @PathVariable Long id,

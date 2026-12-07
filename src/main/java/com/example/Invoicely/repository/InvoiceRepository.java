@@ -11,6 +11,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice,Long> {
     // Every invoice list view must be scoped to the logged-in user
     List<Invoice> findByUserId(Long userId);
 
+    Optional<Invoice> findByIdAndUserId(Long id, Long userId);
+
     // For "view all invoices for this client" (e.g., client detail page)
     List<Invoice> findByClientId(Long clientId);
 

@@ -9,7 +9,6 @@ public interface InvoiceService {
  InvoiceResponseDTO createInvoice(InvoiceRequestDTO invoiceRequestDTO);
  List<InvoiceResponseDTO> getAllInvoices();
  InvoiceResponseDTO getInvoiceById(Long id);
- List<InvoiceResponseDTO> getInvoicesByUser(Long userId);
  InvoiceResponseDTO updateInvoice(Long id,InvoiceRequestDTO invoiceRequestDTO);
  void deleteInvoice(Long id);
 }

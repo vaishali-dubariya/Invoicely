@@ -30,9 +30,6 @@ public class InvoiceRequestDTO {
     private BigDecimal discount;
     private String notes;
 
-    @NotNull(message = "User is required")
-    private Long userId;
-
     @NotNull(message = "Client is required")
     private Long clientId;
 

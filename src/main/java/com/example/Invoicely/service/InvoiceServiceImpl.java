@@ -14,6 +14,7 @@ import com.example.Invoicely.model.User;
 import com.example.Invoicely.repository.ClientRepository;
 import com.example.Invoicely.repository.InvoiceRepository;
 import com.example.Invoicely.repository.UserRepository;
+import com.example.Invoicely.security.CurrentUser;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,9 +29,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class InvoiceServiceImpl implements InvoiceService{
     private final InvoiceRepository invoiceRepository;
-    private final UserRepository userRepository;
     private final ClientRepository clientRepository;
     private final InvoiceMapper invoiceMapper;
+    private final CurrentUser currentUser;
 
     @Transactional
     @Override
@@ -39,13 +40,12 @@ public class InvoiceServiceImpl implements InvoiceService{
         if (invoiceRepository.existsByInvoiceNumber(dto.getInvoiceNumber())) {
             throw new ConflictException("Invoice number already exists");
         }
-        //1.Find user
-        User user=userRepository.findById(dto.getUserId())
-                .orElseThrow(()->new ResourceNotFoundException("User", dto.getUserId()));
+        //1.Get logged-in user
+        User user = currentUser.get();
 
-        //2.Find client
-        Client client=clientRepository.findById(dto.getClientId()).
-                orElseThrow(()->new ResourceNotFoundException("Client", dto.getClientId()));
+//2.Find client (must belong to this user)
+        Client client = clientRepository.findByIdAndUserId(dto.getClientId(), user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Client", dto.getClientId()));
 
         // 3. Convert DTO → Invoice
         Invoice invoice = invoiceMapper.toEntity(dto);
@@ -124,55 +124,43 @@ public class InvoiceServiceImpl implements InvoiceService{
     }
     @Override
     public List<InvoiceResponseDTO> getAllInvoices(){
-        List<Invoice> invoices= invoiceRepository.findAll();
+        List<Invoice> invoices= invoiceRepository.findByUserId(currentUser.get().getId());
         return invoices.stream()
                 .map(invoiceMapper::toResponse)
                 .toList();
     }
     @Override
     public InvoiceResponseDTO getInvoiceById(Long id) {
-        Invoice invoice=invoiceRepository.findById(id)
-                .orElseThrow(()->new ResourceNotFoundException("Invoice", id));
+        Invoice invoice = invoiceRepository.findByIdAndUserId(id, currentUser.get().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
         return invoiceMapper.toResponse(invoice);
     }
 
-    @Override
-    public List<InvoiceResponseDTO> getInvoicesByUser(Long userId) {
-
-        List<Invoice> invoices = invoiceRepository.findByUserId(userId);
-
-        return invoices.stream()
-                .map(invoiceMapper::toResponse)
-                .toList();
-    }
 
     @Transactional
     @Override
     public InvoiceResponseDTO updateInvoice(Long id, InvoiceRequestDTO dto) {
-        //1.Find the existing invoice
-        Invoice invoice=invoiceRepository.findById(id)
-                .orElseThrow(()->new ResourceNotFoundException("Invoice", id));
-        //2.find user
-        User user=userRepository.findById(dto.getUserId())
-                .orElseThrow(()->new ResourceNotFoundException("User", dto.getUserId()));
-        //3.find client
-        Client client= clientRepository.findById(dto.getClientId())
-                .orElseThrow(()->new ResourceNotFoundException("Client", dto.getClientId()));
-        //4.update invoice details
+        //1.Find the existing invoice (must be yours)
+        User user = currentUser.get();
+        Invoice invoice = invoiceRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
+
+//2.Find client (must be yours)
+        Client client = clientRepository.findByIdAndUserId(dto.getClientId(), user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Client", dto.getClientId()));
+        //3.update invoice details
         invoice.setInvoiceNumber(dto.getInvoiceNumber());
         invoice.setIssueDate(dto.getIssueDate());
         invoice.setDueDate(dto.getDueDate());
         invoice.setDiscount(dto.getDiscount());
         invoice.setTaxRate(dto.getTaxRate());
         invoice.setNotes(dto.getNotes());
-
-        invoice.setUser(user);
         invoice.setClient(client);
 
-        //5.Remove old items
+        //4.Remove old items
         invoice.getItems().clear();
 
-        //6.Add updated items and calculate subtotal
+        //5.Add updated items and calculate subtotal
         BigDecimal subtotal=BigDecimal.ZERO;
         if(dto.getItems()!=null){
             for(InvoiceItemRequestDTO itemDTO:dto.getItems()){
@@ -195,10 +183,10 @@ public class InvoiceServiceImpl implements InvoiceService{
             }
         }
 
-        // 7. Set subtotal
+        // 6. Set subtotal
         invoice.setSubtotal(subtotal);
 
-        // 8. Discount
+        // 7. Discount
         BigDecimal discount = dto.getDiscount() != null
                 ? dto.getDiscount()
                 : BigDecimal.ZERO;
@@ -212,7 +200,7 @@ public class InvoiceServiceImpl implements InvoiceService{
             taxableAmount = BigDecimal.ZERO;
         }
 
-// 9. Tax
+// 8. Tax
         BigDecimal taxRate = dto.getTaxRate() != null
                 ? dto.getTaxRate()
                 : BigDecimal.ZERO;
@@ -223,22 +211,22 @@ public class InvoiceServiceImpl implements InvoiceService{
                 .multiply(taxRate)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 
-// 10. Total
+// 9. Total
         BigDecimal totalAmount = taxableAmount.add(taxAmount);
 
         invoice.setTotalAmount(totalAmount);
 
-        // 11. Save
+        // 10. Save
         Invoice updatedInvoice = invoiceRepository.save(invoice);
 
-        // 12. Convert to response DTO
+        // 11. Convert to response DTO
         return invoiceMapper.toResponse(updatedInvoice);
     }
 
     @Transactional
     @Override
     public void deleteInvoice(Long id) {
-        Invoice invoice = invoiceRepository.findById(id)
+        Invoice invoice = invoiceRepository.findByIdAndUserId(id, currentUser.get().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
         invoiceRepository.delete(invoice);
     }
