@@ -2,6 +2,7 @@ package com.example.Invoicely.controller;
 
 import com.example.Invoicely.DTO.InvoiceRequestDTO;
 import com.example.Invoicely.DTO.InvoiceResponseDTO;
+import com.example.Invoicely.DTO.InvoiceStatusRequestDTO;
 import com.example.Invoicely.service.InvoiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,13 @@ public class InvoiceController {
 
         return ResponseEntity.ok(invoiceService.updateInvoice(id, dto));
     }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<InvoiceResponseDTO> updateStatus(@PathVariable Long id,
+                                                           @Valid @RequestBody InvoiceStatusRequestDTO dto){
+        return ResponseEntity.ok(invoiceService.updateStatus(id,dto.getStatus()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteInvoice(@PathVariable Long id) {
         invoiceService.deleteInvoice(id);
