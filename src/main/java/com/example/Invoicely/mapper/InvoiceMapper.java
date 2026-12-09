@@ -17,6 +17,7 @@ import org.mapstruct.Mapping;
 public interface InvoiceMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "invoiceNumber", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "subtotal", ignore = true)
     @Mapping(target = "totalAmount", ignore = true)

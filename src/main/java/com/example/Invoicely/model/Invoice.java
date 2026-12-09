@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "invoice")
@@ -64,4 +65,25 @@ public class Invoice {
     @Builder.Default
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InvoiceItem> items = new ArrayList<>();
+
+    public void recalculateTotals(){
+        BigDecimal sub = BigDecimal.ZERO;
+        for(InvoiceItem item : items){
+            sub = sub.add(item.getLineTotal());
+        }
+        this.subtotal=sub;
+
+        BigDecimal disc = discount != null ? discount : BigDecimal.ZERO;
+        BigDecimal rate = taxRate != null ? taxRate :BigDecimal.ZERO;
+
+        BigDecimal taxable = sub.subtract(disc);
+        if(taxable.compareTo(BigDecimal.ZERO)<0){
+            taxable = BigDecimal.ZERO;
+        }
+
+        BigDecimal tax = taxable.multiply(rate)
+                .divide(BigDecimal.valueOf(100),2,RoundingMode.HALF_UP);
+
+        this.totalAmount = taxable.add(tax);
+    }
 }

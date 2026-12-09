@@ -1,19 +1,19 @@
 package com.example.Invoicely.service;
 
 import com.example.Invoicely.DTO.InvoiceItemRequestDTO;
-import com.example.Invoicely.model.InvoiceItem;
+import com.example.Invoicely.DTO.InvoiceItemResponseDTO;
 
 import java.util.List;
 
 public interface InvoiceItemService {
 
-    InvoiceItem addItem(Long invoiceId, InvoiceItemRequestDTO dto);
+    InvoiceItemResponseDTO addItem(Long invoiceId, InvoiceItemRequestDTO dto);
 
-    List<InvoiceItem> getItemsByInvoice(Long invoiceId);
+    List<InvoiceItemResponseDTO> getItemsByInvoice(Long invoiceId);
 
-    InvoiceItem getItemById(Long id);
+    InvoiceItemResponseDTO getItemById(Long id);
 
-    InvoiceItem updateItem(Long id, InvoiceItemRequestDTO dto);
+    InvoiceItemResponseDTO updateItem(Long id, InvoiceItemRequestDTO dto);
 
     void deleteItem(Long id);
 }

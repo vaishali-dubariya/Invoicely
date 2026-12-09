@@ -13,8 +13,6 @@ import java.util.List;
 
 @Data
 public class InvoiceRequestDTO {
-    @NotBlank(message = "Invoice number is required")
-    private String invoiceNumber;
 
     @NotNull(message = "Issue date is required")
     private LocalDate issueDate;

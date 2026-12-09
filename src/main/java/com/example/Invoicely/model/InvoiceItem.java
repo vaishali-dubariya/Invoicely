@@ -34,4 +34,9 @@ public class InvoiceItem {
     @JoinColumn(name = "invoice_id")
     @JsonIgnore
     private Invoice invoice;
+
+    // quantity x unit price
+    public void calculateLineTotal() {
+        this.lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
 }

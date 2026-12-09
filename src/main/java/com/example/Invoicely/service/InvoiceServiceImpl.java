@@ -19,8 +19,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,9 +34,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Override
     public InvoiceResponseDTO createInvoice(InvoiceRequestDTO dto) {
         validateDates(dto);
-        if (invoiceRepository.existsByInvoiceNumber(dto.getInvoiceNumber())) {
-            throw new ConflictException("Invoice number already exists");
-        }
+
         // 1. Get logged-in user
         User user = currentUser.get();
 
@@ -54,71 +50,30 @@ public class InvoiceServiceImpl implements InvoiceService {
             invoice.setItems(new ArrayList<>());
         }
 
-        // 4. Set relationships
+        // 4. Set relationships and default status
         invoice.setUser(user);
         invoice.setClient(client);
-
-        // 5. Default status
         invoice.setStatus(Status.DRAFT);
+        invoice.setInvoiceNumber(generateInvoiceNumber());
 
-        // 6. Calculate invoice items
-        BigDecimal subtotal = BigDecimal.ZERO;
-
+        // 5. Add items
         if (dto.getItems() != null) {
             for (InvoiceItemRequestDTO itemDTO : dto.getItems()) {
                 InvoiceItem item = new InvoiceItem();
-
                 item.setDescription(itemDTO.getDescription());
                 item.setQuantity(itemDTO.getQuantity());
                 item.setUnitPrice(itemDTO.getUnitPrice());
-
-                // quantity x unit price
-                BigDecimal lineTotal = itemDTO.getUnitPrice()
-                        .multiply(BigDecimal.valueOf(itemDTO.getQuantity()));
-
-                item.setLineTotal(lineTotal);
-
-                // Connect item -> invoice
-                item.setInvoice(invoice);
-
-                invoice.getItems().add(item);
-
-                subtotal = subtotal.add(lineTotal);
+                item.calculateLineTotal();      // quantity x unit price
+                item.setInvoice(invoice);       // item knows its invoice
+                invoice.getItems().add(item);   // invoice knows its item
             }
         }
-        // 7. Set subtotal
-        invoice.setSubtotal(subtotal);
 
-        // 8. Discount
-        BigDecimal discount = dto.getDiscount() != null
-                ? dto.getDiscount()
-                : BigDecimal.ZERO;
+        // 6. Calculate subtotal, discount, tax and total
+        invoice.recalculateTotals();
 
-        BigDecimal taxableAmount = subtotal.subtract(discount);
-
-        // Prevent negative taxable amount
-        if (taxableAmount.compareTo(BigDecimal.ZERO) < 0) {
-            taxableAmount = BigDecimal.ZERO;
-        }
-
-        // 9. Tax
-        BigDecimal taxRate = dto.getTaxRate() != null
-                ? dto.getTaxRate()
-                : BigDecimal.ZERO;
-
-        BigDecimal taxAmount = taxableAmount
-                .multiply(taxRate)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-
-        // 10. Total
-        BigDecimal totalAmount = taxableAmount.add(taxAmount);
-
-        invoice.setTotalAmount(totalAmount);
-
-        // 11. Save invoice
+        // 7. Save and return
         Invoice savedInvoice = invoiceRepository.save(invoice);
-
-        // 12. Entity -> ResponseDTO
         return invoiceMapper.toResponse(savedInvoice);
     }
 
@@ -152,7 +107,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Client", dto.getClientId()));
 
         // 3. Update invoice details
-        invoice.setInvoiceNumber(dto.getInvoiceNumber());
         invoice.setIssueDate(dto.getIssueDate());
         invoice.setDueDate(dto.getDueDate());
         invoice.setDiscount(dto.getDiscount());
@@ -163,66 +117,24 @@ public class InvoiceServiceImpl implements InvoiceService {
         // 4. Remove old items
         invoice.getItems().clear();
 
-        // 5. Add updated items and calculate subtotal
-        BigDecimal subtotal = BigDecimal.ZERO;
+        // 5. Add updated items
         if (dto.getItems() != null) {
             for (InvoiceItemRequestDTO itemDTO : dto.getItems()) {
                 InvoiceItem item = new InvoiceItem();
-
                 item.setDescription(itemDTO.getDescription());
                 item.setQuantity(itemDTO.getQuantity());
                 item.setUnitPrice(itemDTO.getUnitPrice());
-
-                BigDecimal lineTotal = itemDTO.getUnitPrice()
-                        .multiply(BigDecimal.valueOf(itemDTO.getQuantity()));
-
-                item.setLineTotal(lineTotal);
-
+                item.calculateLineTotal();
                 item.setInvoice(invoice);
-
                 invoice.getItems().add(item);
-
-                subtotal = subtotal.add(lineTotal);
             }
         }
 
-        // 6. Set subtotal
-        invoice.setSubtotal(subtotal);
+        // 6. Calculate subtotal, discount, tax and total
+        invoice.recalculateTotals();
 
-        // 7. Discount
-        BigDecimal discount = dto.getDiscount() != null
-                ? dto.getDiscount()
-                : BigDecimal.ZERO;
-
-        invoice.setDiscount(discount);
-
-        BigDecimal taxableAmount = subtotal.subtract(discount);
-
-        // Prevent negative taxable amount
-        if (taxableAmount.compareTo(BigDecimal.ZERO) < 0) {
-            taxableAmount = BigDecimal.ZERO;
-        }
-
-        // 8. Tax
-        BigDecimal taxRate = dto.getTaxRate() != null
-                ? dto.getTaxRate()
-                : BigDecimal.ZERO;
-
-        invoice.setTaxRate(taxRate);
-
-        BigDecimal taxAmount = taxableAmount
-                .multiply(taxRate)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-
-        // 9. Total
-        BigDecimal totalAmount = taxableAmount.add(taxAmount);
-
-        invoice.setTotalAmount(totalAmount);
-
-        // 10. Save
+        // 7. Save and return
         Invoice updatedInvoice = invoiceRepository.save(invoice);
-
-        // 11. Convert to response DTO
         return invoiceMapper.toResponse(updatedInvoice);
     }
 
@@ -255,6 +167,19 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (dto.getDueDate().isBefore(dto.getIssueDate())) {
             throw new BadRequestException("Due date cannot be before issue date");
         }
+    }
+
+    // Creates numbers like INV-0001, INV-0002 ...
+    private String generateInvoiceNumber() {
+        long next = invoiceRepository.count() + 1;
+        String number = String.format("INV-%04d", next);
+
+        // if this number is already used (old data or deleted invoices), try the next one
+        while (invoiceRepository.existsByInvoiceNumber(number)) {
+            next++;
+            number = String.format("INV-%04d", next);
+        }
+        return number;
     }
     // Only DRAFT invoices can be edited or deleted
     private void checkDraft(Invoice invoice) {
