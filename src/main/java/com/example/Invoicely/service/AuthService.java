@@ -9,7 +9,6 @@ import com.example.Invoicely.exception.UnauthorizedException;
 import com.example.Invoicely.model.User;
 import com.example.Invoicely.repository.UserRepository;
 import com.example.Invoicely.security.JwtUtil;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,7 @@ public class AuthService {
 
     public AuthResponseDTO login(LoginRequestDTO loginRequestDTO){
         User user=userRepository.findByEmail(loginRequestDTO.getEmail())
-                .orElseThrow(()-> new UnauthorizedException("Invalid email"));
+                .orElseThrow(()-> new UnauthorizedException("Invalid email and password"));
 
         if(!passwordEncoder.matches(loginRequestDTO.getPassword(), user.getPassword())){
             throw new UnauthorizedException("Invalid email or password");

@@ -5,7 +5,6 @@ import com.example.Invoicely.DTO.InvoiceRequestDTO;
 import com.example.Invoicely.DTO.InvoiceResponseDTO;
 import com.example.Invoicely.enums.Status;
 import com.example.Invoicely.exception.BadRequestException;
-import com.example.Invoicely.exception.ConflictException;
 import com.example.Invoicely.exception.ResourceNotFoundException;
 import com.example.Invoicely.mapper.InvoiceMapper;
 import com.example.Invoicely.model.Client;
@@ -15,9 +14,11 @@ import com.example.Invoicely.model.User;
 import com.example.Invoicely.repository.ClientRepository;
 import com.example.Invoicely.repository.InvoiceRepository;
 import com.example.Invoicely.security.CurrentUser;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,14 +78,22 @@ public class InvoiceServiceImpl implements InvoiceService {
         return invoiceMapper.toResponse(savedInvoice);
     }
 
+    @Transactional(readOnly = true)
     @Override
-    public List<InvoiceResponseDTO> getAllInvoices() {
-        List<Invoice> invoices = invoiceRepository.findByUserId(currentUser.get().getId());
-        return invoices.stream()
-                .map(invoiceMapper::toResponse)
-                .toList();
+    public Page<InvoiceResponseDTO> getAllInvoices(Status status, Pageable pageable) {
+        Long userId = currentUser.get().getId();
+        Page<Invoice> invoices;
+
+        if (status == null) {
+            invoices = invoiceRepository.findByUserId(userId, pageable);
+        } else {
+            invoices = invoiceRepository.findByUserIdAndStatus(userId, status, pageable);
+        }
+
+        return invoices.map(invoiceMapper::toResponse);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public InvoiceResponseDTO getInvoiceById(Long id) {
         Invoice invoice = invoiceRepository.findByIdAndUserId(id, currentUser.get().getId())

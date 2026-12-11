@@ -4,11 +4,8 @@ import com.example.Invoicely.DTO.ClientRequestDTO;
 import com.example.Invoicely.DTO.ClientResponseDTO;
 import com.example.Invoicely.service.ClientService;
 import jakarta.validation.Valid;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,7 +15,7 @@ import java.util.List;
 @RequestMapping("/api/clients")
 @RequiredArgsConstructor
 public class ClientController {
-    public final ClientService clientService;
+    private final ClientService clientService;
 
     @PostMapping
     public ResponseEntity<ClientResponseDTO> createClient(

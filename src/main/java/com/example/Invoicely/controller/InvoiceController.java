@@ -7,9 +7,13 @@ import com.example.Invoicely.service.InvoiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import com.example.Invoicely.enums.Status;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -28,11 +32,24 @@ public class InvoiceController {
 
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
-    // Get all invoices
+
+    /// Example: /api/invoices?status=PAID&page=0&size=5
     @GetMapping
-    public ResponseEntity<List<InvoiceResponseDTO>> getAllInvoices() {
-        return ResponseEntity.ok(invoiceService.getAllInvoices());
+    public ResponseEntity<Page<InvoiceResponseDTO>> getAllInvoices(
+            @RequestParam(required = false) Status status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        // avoid errors from bad values
+        if (page < 0) page = 0;
+        if (size < 1 || size > 100) size = 10;
+
+        // newest invoices first
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        return ResponseEntity.ok(invoiceService.getAllInvoices(status, pageable));
     }
+
     @GetMapping("/{id}")
     public ResponseEntity<InvoiceResponseDTO> getInvoiceById(@PathVariable Long id){
         return ResponseEntity.ok(invoiceService.getInvoiceById(id));

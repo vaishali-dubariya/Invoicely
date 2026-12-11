@@ -3,12 +3,13 @@ package com.example.Invoicely.model;
 import com.example.Invoicely.enums.Status;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.math.RoundingMode;
 
 @Entity
 @Table(name = "invoice")

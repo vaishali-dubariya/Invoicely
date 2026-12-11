@@ -3,7 +3,6 @@ package com.example.Invoicely.controller;
 import com.example.Invoicely.DTO.UserRequestDTO;
 import com.example.Invoicely.DTO.UserResponseDTO;
 import com.example.Invoicely.mapper.UserMapper;
-import com.example.Invoicely.model.User;
 import com.example.Invoicely.security.CurrentUser;
 import com.example.Invoicely.service.UserService;
 import jakarta.validation.Valid;

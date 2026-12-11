@@ -2,7 +2,6 @@ package com.example.Invoicely.service;
 
 import com.example.Invoicely.DTO.UserRequestDTO;
 import com.example.Invoicely.DTO.UserResponseDTO;
-import com.example.Invoicely.model.User;
 
 import java.util.List;
 
